@@ -69,9 +69,11 @@ api.get('/init', async (c) => {
   const username = context.username ?? null;
   const player = userId ?? username ?? fallbackIdentity(c.req.query('clientId'));
   console.log(
-    `init identity: userId=${String(userId)} username=${String(username)} loid=${String(
-      context.loid
-    )} subreddit=${String(context.subredditName)}`
+    `init v${context.appVersion} userId=${String(userId)} username=${String(
+      username
+    )} player=${String(player)} fallback=${String(
+      fallbackIdentity(c.req.query('clientId'))
+    )}`
   );
 
   try {
@@ -143,6 +145,11 @@ api.get('/init', async (c) => {
 });
 
 api.post('/vote', async (c) => {
+  console.log(
+    `vote entry v${context.appVersion} userId=${String(context.userId)} username=${String(
+      context.username
+    )} postId=${String(context.postId)}`
+  );
   const payload = await c.req.json<{
     choice?: string;
     secondsTaken?: number;
@@ -171,6 +178,11 @@ api.post('/vote', async (c) => {
     ? Math.max(0, Math.min(600, Number(payload.secondsTaken)))
     : 600;
 
+  console.log(
+    `vote v${context.appVersion} userId=${String(context.userId)} username=${String(
+      context.username
+    )} as=${String(username)}`
+  );
   const day = todayKey();
   const week = isoWeek(day);
   const gameCase = caseOfTheDay(day);
