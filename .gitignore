@@ -5,3 +5,8 @@ dist
 .tmp/
 dist/
 node_modules/
+
+upload*.log
+play*.log
+login*.log
+code.txt

@@ -404,7 +404,7 @@ var cases = [
   {
     id: "c27",
     channel: "Email",
-    sender: "it-desk@kbtu-services.example",
+    sender: "it-desk@campus-services.example",
     subject: "Password reset request",
     body: "If you did not request a password reset, no action is needed. Otherwise use the reset page in your student portal.",
     verdict: "legit",
@@ -527,7 +527,7 @@ var cases = [
   {
     id: "c35",
     channel: "Chat",
-    sender: "server_mod_axiscity",
+    sender: "server_mod_one",
     body: "Hey, this is the mod team. We are not asking for anything, just a reminder that staff never message first for money or codes.",
     verdict: "legit",
     difficulty: 2,
@@ -563,7 +563,7 @@ var caseOfTheDay = (day) => {
   for (let i = 0; i < day.length; i += 1) {
     hash = (hash * 31 + day.charCodeAt(i)) % 1000003;
   }
-  return cases[hash % cases.length];
+  return cases[hash % cases.length] ?? cases[0];
 };
 var todayKey = (now = /* @__PURE__ */ new Date()) => now.toISOString().slice(0, 10);
 var tomorrowKey = (now = /* @__PURE__ */ new Date()) => {

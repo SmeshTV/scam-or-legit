@@ -6,10 +6,12 @@
     "entrypoints": {
       "default": {
         "inline": true,
-        "entry": "splash.html"
+        "entry": "splash.html",
+        "height": "regular"
       },
       "game": {
-        "entry": "game.html"
+        "entry": "game.html",
+        "height": "tall"
       }
     }
   },
@@ -59,11 +61,11 @@
       }
     }
   },
-  "dev": {
-    "subreddit": "scam-or-legit"
-  },
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build"
+  },
+  "dev": {
+    "subreddit": "scam_or_legit_dev"
   }
 }
