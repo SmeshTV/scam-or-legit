@@ -1,0 +1,69 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "scam-or-legit",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "inline": true,
+        "entry": "splash.html"
+      },
+      "game": {
+        "entry": "game.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "redis": true
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Post today's case",
+        "description": "Creates the daily Scam or Legit post now",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "Submit a message",
+        "description": "Send a real message you spotted, for tomorrow's case",
+        "location": "subreddit",
+        "forUserType": "user",
+        "endpoint": "/internal/menu/submit-form"
+      },
+      {
+        "label": "Review pile",
+        "description": "How many community cases are waiting",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/queue-count"
+      }
+    ]
+  },
+  "forms": {
+    "submitCase": "/internal/form/submit-case"
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install"
+  },
+  "scheduler": {
+    "tasks": {
+      "new-day": {
+        "endpoint": "/internal/cron/new-day",
+        "cron": "5 0 * * *"
+      }
+    }
+  },
+  "dev": {
+    "subreddit": "scam-or-legit"
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build"
+  }
+}
