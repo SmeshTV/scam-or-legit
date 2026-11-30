@@ -54,12 +54,14 @@ const revealOf = (day: string) => {
 api.get('/init', async (c) => {
   const day = todayKey();
   const week = isoWeek(day);
+  const userId = context.userId ?? null;
   const username = context.username ?? null;
+  const player = userId ?? username;
 
   try {
     const [crowd, queue] = await Promise.all([readCrowd(day), queueLength()]);
 
-    if (!username) {
+    if (!player) {
       const body: InitResponse = {
         type: 'init',
         ok: true,
@@ -79,8 +81,8 @@ api.get('/init', async (c) => {
     }
 
     const [profile, myVote, top] = await Promise.all([
-      readProfile(username),
-      readVoteToday(username, day),
+      readProfile(player),
+      readVoteToday(player, day),
       topOfWeek(week, 25),
     ]);
 
@@ -88,12 +90,12 @@ api.get('/init', async (c) => {
       type: 'init',
       ok: true,
       signedIn: true,
-      username,
+      username: username ?? userId,
       caseOfTheDay: publicCase(day),
       myVote,
       crowd,
       profile,
-      rank: await rankOf(week, username, profile.points),
+      rank: await rankOf(week, player, profile.points),
       top,
       week,
       minutesLeft: minutesUntilNextDay(),
@@ -125,7 +127,7 @@ api.get('/init', async (c) => {
 });
 
 api.post('/vote', async (c) => {
-  const username = context.username;
+  const username = context.userId ?? context.username ?? null;
   if (!username) {
     return c.json<VoteResponse>(
       { type: 'vote', ok: false, message: 'Sign in with Reddit to keep your score.' },
@@ -172,10 +174,11 @@ api.post('/vote', async (c) => {
     }
 
     const correct = gameCase.verdict === choice;
+    const crowdTotal = crowdBefore.scam + crowdBefore.legit;
     const crowdAgreed =
-      crowdBefore.scam + crowdBefore.legit > 0
-        ? (choice === 'scam') === scamShare(crowdBefore) >= 0.5
-        : false;
+      crowdTotal === 0
+        ? true
+        : (choice === 'scam') === (scamShare(crowdBefore) >= 0.5);
 
     const earned = scoreVote({
       correct,

@@ -3,7 +3,7 @@ import './index.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { showShareSheet, showToast } from '@devvit/web/client';
+import { context as clientContext, showShareSheet, showToast } from '@devvit/web/client';
 
 import type { Choice, VoteResponse } from '../shared/types';
 import { resultCard } from '../shared/game';
@@ -387,7 +387,8 @@ export const Game = () => {
         {!data.signedIn ? (
           <p className="text-center text-xs text-gray-500 dark:text-gray-400">
             You can read the case without an account. Sign in on Reddit to keep
-            points and a streak.
+            points and a streak. Diagnostics: browser sees u/
+            {clientContext.username ?? 'nobody'}, the app server sees nobody.
           </p>
         ) : null}
       </div>
