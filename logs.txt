@@ -1,2 +1,0 @@
-─ streaming logs for scam-or-legit on r/scam_or_legit_dev ─
-[DEBUG] Dec 1 02:22:40 init identity: userId=t2_2s2fpu5uuw username=Smesh_TV loid=undefined subreddit=scam_or_legit_dev
