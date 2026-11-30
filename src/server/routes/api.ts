@@ -29,6 +29,17 @@ import { isoWeek, rankOf } from '../util';
 
 export const api = new Hono();
 
+// Some browsers keep the Reddit session out of the app webview, usually when
+// third-party cookies are blocked. The Reddit page still tells the app who is
+// looking, so that handle is accepted as a last-resort key for scores.
+const fallbackIdentity = (raw: unknown): string | null => {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  return /^[A-Za-z0-9_-]{1,40}$/.test(trimmed) ? `u:${trimmed}` : null;
+};
+
 const publicCase = (day: string) => {
   const gameCase = caseOfTheDay(day);
   return {
@@ -56,7 +67,12 @@ api.get('/init', async (c) => {
   const week = isoWeek(day);
   const userId = context.userId ?? null;
   const username = context.username ?? null;
-  const player = userId ?? username;
+  const player = userId ?? username ?? fallbackIdentity(c.req.query('clientId'));
+  console.log(
+    `init identity: userId=${String(userId)} username=${String(username)} loid=${String(
+      context.loid
+    )} subreddit=${String(context.subredditName)}`
+  );
 
   try {
     const [crowd, queue] = await Promise.all([readCrowd(day), queueLength()]);
@@ -127,7 +143,16 @@ api.get('/init', async (c) => {
 });
 
 api.post('/vote', async (c) => {
-  const username = context.userId ?? context.username ?? null;
+  const payload = await c.req.json<{
+    choice?: string;
+    secondsTaken?: number;
+    clientId?: string;
+  }>();
+  const username =
+    context.userId ??
+    context.username ??
+    fallbackIdentity(payload.clientId) ??
+    null;
   if (!username) {
     return c.json<VoteResponse>(
       { type: 'vote', ok: false, message: 'Sign in with Reddit to keep your score.' },
@@ -135,7 +160,6 @@ api.post('/vote', async (c) => {
     );
   }
 
-  const payload = await c.req.json<{ choice?: string; secondsTaken?: number }>();
   const choice = payload.choice;
   if (choice !== 'scam' && choice !== 'legit') {
     return c.json<VoteResponse>(

@@ -387,8 +387,8 @@ export const Game = () => {
         {!data.signedIn ? (
           <p className="text-center text-xs text-gray-500 dark:text-gray-400">
             You can read the case without an account. Sign in on Reddit to keep
-            points and a streak. Diagnostics: browser sees u/
-            {clientContext.username ?? 'nobody'}, the app server sees nobody.
+            points and a streak. If this is wrong, the page still knows you:
+            u/{clientContext.username ?? 'nobody'}.
           </p>
         ) : null}
       </div>

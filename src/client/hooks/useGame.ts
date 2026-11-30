@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { playerId } from '../identity';
 import type {
   Choice,
   InitResponse,
@@ -21,7 +22,7 @@ export const useGame = () => {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/init');
+      const res = await fetch(`/api/init?clientId=${encodeURIComponent(playerId())}`);
       const json = (await res.json()) as InitResponse;
       setState({
         data: json,
@@ -47,7 +48,11 @@ export const useGame = () => {
         const res = await fetch('/api/vote', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ choice, secondsTaken }),
+          body: JSON.stringify({
+            choice,
+            secondsTaken,
+            clientId: playerId(),
+          }),
         });
         const json = (await res.json()) as VoteResponse;
         if (!json.ok) {
