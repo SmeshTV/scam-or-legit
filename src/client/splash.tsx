@@ -14,7 +14,7 @@ export const Splash = () => {
   const gameCase = data?.caseOfTheDay;
 
   return (
-    <div className="flex min-h-screen flex-col justify-center gap-3 bg-white p-4 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+    <div className="flex flex-col gap-3 bg-white p-4 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
       <div className="flex items-baseline justify-between">
         <h1 className="text-lg font-bold tracking-tight">Scam or Legit</h1>
         <span className="text-xs text-gray-500 dark:text-gray-400">
