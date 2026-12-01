@@ -3,6 +3,9 @@ import { analyze, tipsFor } from '../shared/engine';
 
 const g = redis;
 
+export const readThread = async (day: string): Promise<string | null> =>
+  (await g.get(`sol:day:${day}:thread`)) ?? null;
+
 export const dayVotesKey = (day: string, choice: 'scam' | 'legit'): string =>
   `sol:day:${day}:${choice}`;
 

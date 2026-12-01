@@ -65,9 +65,11 @@ export const RevealPanel = (props: {
   result: OkVote | null;
   reveal: OkVote['reveal'];
   myVote: Choice | null;
+  posted: boolean;
+  onComment: () => Promise<void>;
   onShare: () => void;
 }) => {
-  const { result, reveal, myVote, onShare } = props;
+  const { result, reveal, myVote, posted, onComment, onShare } = props;
   const fresh = result && !result.alreadyVoted ? result : null;
   const correct = fresh ? fresh.correct : null;
 
@@ -112,6 +114,13 @@ export const RevealPanel = (props: {
           </>
         ) : null}
         <button
+          className="rounded-full border border-gray-300 px-3 py-1 font-medium dark:border-gray-600"
+          disabled={posted}
+          onClick={() => void onComment()}
+        >
+          {posted ? 'Score posted' : 'Comment my score'}
+        </button>
+        <button
           className="ml-auto rounded-full bg-gray-900 px-3 py-1 font-medium text-white dark:bg-gray-100 dark:text-gray-900"
           onClick={onShare}
         >
@@ -123,11 +132,12 @@ export const RevealPanel = (props: {
 };
 
 export const Game = () => {
-  const { data, loading, error, vote, submit } = useGame();
+  const { data, loading, error, vote, submit, postScore } = useGame();
   const [stored, setStored] = useState<{ day: string; value: OkVote } | null>(
     null
   );
   const [pending, setPending] = useState<Choice | null>(null);
+  const [posted, setPosted] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [sender, setSender] = useState('');
   const [body, setBody] = useState('');
@@ -195,6 +205,16 @@ export const Game = () => {
       }
     } else if (response) {
       showToast(response.message);
+    }
+  };
+
+  const onComment = async () => {
+    const result = await postScore();
+    if (result?.ok) {
+      setPosted(true);
+      showToast(result.message);
+    } else {
+      showToast(result?.message ?? 'Could not reach the score thread');
     }
   };
 
@@ -305,6 +325,8 @@ export const Game = () => {
             result={result}
             reveal={reveal}
             myVote={data.myVote}
+            posted={posted}
+            onComment={onComment}
             onShare={onShare}
           />
         ) : null}

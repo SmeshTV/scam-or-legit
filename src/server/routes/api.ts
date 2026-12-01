@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { context } from '@devvit/web/server';
+import { context, reddit } from '@devvit/web/server';
 import {
   minutesUntilNextDay,
   scoreVote,
@@ -9,15 +9,18 @@ import {
 import { pickCase, rotationSize } from '../pick';
 import type {
   InitResponse,
+  ScoreCommentResponse,
   SubmitResponse,
   VoteResponse,
 } from '../../shared/types';
+import { resultCommentText } from '../comment';
 import {
   addScore,
   bumpCrowd,
   emptyProfile,
   pushQueue,
   queueLength,
+  readThread,
   readCrowd,
   readProfile,
   readVoteToday,
@@ -281,6 +284,62 @@ api.post('/vote', async (c) => {
     const message = error instanceof Error ? error.message : 'unknown error';
     return c.json<VoteResponse>(
       { type: 'vote', ok: false, message },
+      500
+    );
+  }
+});
+
+api.post('/score-comment', async (c) => {
+  const player = context.userId ?? context.username ?? null;
+  if (!player) {
+    return c.json<ScoreCommentResponse>({
+      type: 'score-comment',
+      ok: false,
+      message: 'Sign in on Reddit to post your score.',
+      permalink: null,
+    });
+  }
+
+  const day = todayKey();
+  const voted = await readVoteToday(player, day);
+  if (!voted) {
+    return c.json<ScoreCommentResponse>({
+      type: 'score-comment',
+      ok: false,
+      message: 'Answer today’s case first, then your score is worth posting.',
+      permalink: null,
+    });
+  }
+
+  const threadId = await readThread(day);
+  if (!threadId) {
+    return c.json<ScoreCommentResponse>({
+      type: 'score-comment',
+      ok: false,
+      message: 'The score thread for today is not open yet.',
+      permalink: null,
+    });
+  }
+
+  try {
+    const profile = await readProfile(player);
+    const text = resultCommentText(day, profile, voted);
+    const comment = await reddit.submitComment({
+      id: threadId as `t1_${string}`,
+      text,
+      runAs: 'USER',
+    });
+    return c.json<ScoreCommentResponse>({
+      type: 'score-comment',
+      ok: true,
+      message: 'Your score is in the thread.',
+      permalink: comment.permalink ?? null,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unknown error';
+    console.log(`score comment FAILED: ${message}`);
+    return c.json<ScoreCommentResponse>(
+      { type: 'score-comment', ok: false, message: 'Could not post that comment.', permalink: null },
       500
     );
   }

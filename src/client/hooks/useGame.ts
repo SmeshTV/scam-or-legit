@@ -3,6 +3,7 @@ import { playerId } from '../identity';
 import type {
   Choice,
   InitResponse,
+  ScoreCommentResponse,
   SubmitResponse,
   VoteResponse,
 } from '../../shared/types';
@@ -111,5 +112,18 @@ export const useGame = () => {
     []
   );
 
-  return { ...state, vote, submit, reload: load };
+  const postScore = useCallback(async (): Promise<ScoreCommentResponse | null> => {
+    try {
+      const res = await fetch('/api/score-comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId: playerId() }),
+      });
+      return (await res.json()) as ScoreCommentResponse;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  return { ...state, vote, submit, postScore, reload: load };
 };

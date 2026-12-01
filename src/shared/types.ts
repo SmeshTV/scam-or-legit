@@ -90,6 +90,13 @@ export type SubmitResponse = {
   queue: number;
 };
 
+export type ScoreCommentResponse = {
+  type: 'score-comment';
+  ok: boolean;
+  message: string;
+  permalink: string | null;
+};
+
 export type HelpResponse = {
   type: 'help';
   ok: boolean;
