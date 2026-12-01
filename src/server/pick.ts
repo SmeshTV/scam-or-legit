@@ -16,13 +16,21 @@ const hashDay = (day: string): number => {
  * rotation grows without ever losing the curated set.
  */
 export const pickCase = async (day: string): Promise<AnyCase> => {
+  const { gameCase } = await locateCase(day);
+  return gameCase;
+};
+
+export const locateCase = async (
+  day: string
+): Promise<{ gameCase: AnyCase; number: number; size: number }> => {
   const pool = await readPool();
   const all: AnyCase[] = [...cases, ...pool];
-  const chosen = all[hashDay(day) % all.length] ?? all[0] ?? cases[0];
-  if (!chosen) {
+  const index = hashDay(day) % all.length;
+  const gameCase = all[index] ?? all[0] ?? cases[0];
+  if (!gameCase) {
     throw new Error('case rotation is empty');
   }
-  return chosen;
+  return { gameCase, number: index + 1, size: all.length };
 };
 
 export const rotationSize = async (): Promise<number> =>

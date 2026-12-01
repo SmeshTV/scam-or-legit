@@ -3,6 +3,7 @@ import { playerId } from '../identity';
 import type {
   Choice,
   InitResponse,
+  ReportResponse,
   ScoreCommentResponse,
   SubmitResponse,
   VoteResponse,
@@ -112,6 +113,19 @@ export const useGame = () => {
     []
   );
 
+  const report = useCallback(async (): Promise<ReportResponse | null> => {
+    try {
+      const res = await fetch('/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId: playerId() }),
+      });
+      return (await res.json()) as ReportResponse;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const postScore = useCallback(async (): Promise<ScoreCommentResponse | null> => {
     try {
       const res = await fetch('/api/score-comment', {
@@ -125,5 +139,5 @@ export const useGame = () => {
     }
   }, []);
 
-  return { ...state, vote, submit, postScore, reload: load };
+  return { ...state, vote, submit, postScore, report, reload: load };
 };

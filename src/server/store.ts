@@ -38,6 +38,10 @@ export const readCrowd = async (
   };
 };
 
+export const readCrowdFor = async (
+  day: string
+): Promise<{ scam: number; legit: number; players: number }> => readCrowd(day);
+
 export type UserProfile = {
   points: number;
   streak: number;
@@ -252,4 +256,39 @@ export const rejectQueueEntry = async (
   const rest = queue.filter((item) => item.id !== target.id);
   await g.set(QUEUE_KEY, JSON.stringify(rest));
   return { ok: true, message: `Removed ${target.id} from the pile`, queue: rest.length };
+};
+
+export const reportKey = (day: string): string => `sol:day:${day}:reports`;
+
+export const markReport = async (day: string, player: string): Promise<number> => {
+  const key = reportKey(day);
+  const raw = (await g.get(key)) ?? '[]';
+  let list: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      list = parsed.filter((item): item is string => typeof item === 'string');
+    }
+  } catch {
+    list = [];
+  }
+  if (!list.includes(player)) {
+    list.push(player);
+    await g.set(key, JSON.stringify(list));
+    await g.expire(key, 60 * 60 * 24 * 30);
+  }
+  return list.length;
+};
+
+export const readReported = async (player: string, day: string): Promise<boolean> => {
+  const raw = await g.get(reportKey(day));
+  if (!raw) {
+    return false;
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.includes(player);
+  } catch {
+    return false;
+  }
 };

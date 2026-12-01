@@ -17,6 +17,11 @@ export const caseOfTheDay = (day: string): Case => {
 export const todayKey = (now = new Date()): string =>
   now.toISOString().slice(0, 10);
 
+export const yesterdayKey = (now = new Date()): string => {
+  const prev = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  return prev.toISOString().slice(0, 10);
+};
+
 export const tomorrowKey = (now = new Date()): string => {
   const next = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   return next.toISOString().slice(0, 10);

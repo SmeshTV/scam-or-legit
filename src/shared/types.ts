@@ -49,6 +49,10 @@ export type InitResponse = {
   minutesLeft: number;
   queue: number;
   rotation: number;
+  caseNumber: number;
+  yesterday: Crowd;
+  boarded: boolean;
+  reported: boolean;
 };
 
 export type Reveal = {
@@ -88,6 +92,12 @@ export type SubmitResponse = {
   ok: boolean;
   message: string;
   queue: number;
+};
+
+export type ReportResponse = {
+  type: 'report';
+  ok: boolean;
+  message: string;
 };
 
 export type ScoreCommentResponse = {

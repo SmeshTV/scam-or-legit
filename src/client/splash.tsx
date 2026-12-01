@@ -18,7 +18,7 @@ export const Splash = () => {
       <div className="flex items-baseline justify-between">
         <h1 className="text-lg font-bold tracking-tight">Scam or Legit</h1>
         <span className="text-xs text-gray-500 dark:text-gray-400">
-          {gameCase ? `day ${gameCase.day}` : 'daily'}
+          case #{data?.caseNumber ?? 0} · fictional example
         </span>
       </div>
 
@@ -45,6 +45,12 @@ export const Splash = () => {
           {data?.myVote ? 'See the answer' : 'Play today'}
         </button>
       </div>
+
+      <p className="text-xs text-gray-600 dark:text-gray-300">
+        {data && data.yesterday.players > 0
+          ? `Yesterday ${Math.round((data.yesterday.scam / Math.max(1, data.yesterday.scam + data.yesterday.legit)) * 100)}% of players called it a scam.`
+          : 'Today is day one of the crowd.'}
+      </p>
 
       <ul className="flex flex-col gap-1 text-xs text-gray-600 dark:text-gray-300">
         <li>1. A message arrives. Someone wants something.</li>

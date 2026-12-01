@@ -6,9 +6,11 @@ import {
   scamShare,
   todayKey,
 } from '../../shared/game';
-import { pickCase, rotationSize } from '../pick';
+import { locateCase, type AnyCase } from '../pick';
+import { yesterdayKey } from '../../shared/game';
 import type {
   InitResponse,
+  ReportResponse,
   ScoreCommentResponse,
   SubmitResponse,
   VoteResponse,
@@ -16,10 +18,12 @@ import type {
 import { resultCommentText } from '../comment';
 import {
   addScore,
+  markReport,
   bumpCrowd,
   emptyProfile,
   pushQueue,
   queueLength,
+  readReported,
   readThread,
   readCrowd,
   readProfile,
@@ -43,7 +47,7 @@ const fallbackIdentity = (raw: unknown): string | null => {
   return /^[A-Za-z0-9_-]{1,40}$/.test(trimmed) ? `u:${trimmed}` : null;
 };
 
-const publicCase = (gameCase: Awaited<ReturnType<typeof pickCase>>, day: string) => {
+const publicCase = (gameCase: AnyCase, day: string) => {
   return {
     id: gameCase.id,
     day,
@@ -55,7 +59,7 @@ const publicCase = (gameCase: Awaited<ReturnType<typeof pickCase>>, day: string)
   };
 };
 
-const revealOf = (gameCase: Awaited<ReturnType<typeof pickCase>>) => {
+const revealOf = (gameCase: AnyCase) => {
   return {
     verdict: gameCase.verdict,
     signals: gameCase.signals,
@@ -66,7 +70,7 @@ const revealOf = (gameCase: Awaited<ReturnType<typeof pickCase>>) => {
 api.get('/init', async (c) => {
   const day = todayKey();
   const week = isoWeek(day);
-  const gameCase = await pickCase(day);
+  const { gameCase, number, size } = await locateCase(day);
   const userId = context.userId ?? null;
   const username = context.username ?? null;
   const player = userId ?? username ?? fallbackIdentity(c.req.query('clientId'));
@@ -79,11 +83,13 @@ api.get('/init', async (c) => {
   );
 
   try {
-    const [crowd, queue, rotation] = await Promise.all([
+    const [crowd, queue, yesterday] = await Promise.all([
       readCrowd(day),
       queueLength(),
-      rotationSize(),
+      readCrowd(yesterdayKey()),
     ]);
+    const reported = player ? await readReported(player, day) : false;
+    const rotation = size;
 
     if (!player) {
       const body: InitResponse = {
@@ -101,6 +107,10 @@ api.get('/init', async (c) => {
         minutesLeft: minutesUntilNextDay(),
         queue,
         rotation,
+        caseNumber: number,
+        yesterday,
+        boarded: Boolean(userId ?? username),
+        reported,
       };
       return c.json<InitResponse>(body);
     }
@@ -126,6 +136,10 @@ api.get('/init', async (c) => {
       minutesLeft: minutesUntilNextDay(),
       queue,
       rotation,
+      caseNumber: number,
+      yesterday,
+      boarded: Boolean(userId ?? username),
+      reported,
     };
     console.log(
       `init ok player=${String(player)} top=${body.top.length} crowd=${body.crowd.players} rotation=${body.rotation}`
@@ -151,6 +165,10 @@ api.get('/init', async (c) => {
         minutesLeft: minutesUntilNextDay(),
         queue: 0,
         rotation: 0,
+        caseNumber: 0,
+        yesterday: { scam: 0, legit: 0, players: 0 },
+        boarded: false,
+        reported: false,
       },
       400
     );
@@ -198,7 +216,7 @@ api.post('/vote', async (c) => {
   );
   const day = todayKey();
   const week = isoWeek(day);
-  const gameCase = await pickCase(day);
+  const { gameCase } = await locateCase(day);
   const crowdBefore = await readCrowd(day);
 
   try {
@@ -256,7 +274,8 @@ api.post('/vote', async (c) => {
     };
 
     await writeProfile(username, profile);
-    if (earned.total > 0) {
+    const boarded = Boolean(context.userId ?? context.username);
+    if (earned.total > 0 && boarded) {
       await addScore(week, username, earned.total);
     }
 
@@ -277,7 +296,7 @@ api.post('/vote', async (c) => {
       crowd,
       beatCrowd: correct && !crowdAgreed,
       profile,
-      rank: await rankOf(week, username, profile.points, top),
+      rank: boarded ? await rankOf(week, username, profile.points, top) : null,
       reveal: revealOf(gameCase),
     });
   } catch (error) {
@@ -343,6 +362,30 @@ api.post('/score-comment', async (c) => {
       500
     );
   }
+});
+
+api.post('/report', async (c) => {
+  const player =
+    context.userId ??
+    context.username ??
+    fallbackIdentity((await c.req.json().catch(() => ({})))?.clientId);
+  if (!player) {
+    return c.json<ReportResponse>({
+      type: 'report',
+      ok: false,
+      message: 'Sign in on Reddit to report a case.',
+    });
+  }
+  const day = todayKey();
+  const count = await markReport(day, player);
+  return c.json<ReportResponse>({
+    type: 'report',
+    ok: true,
+    message:
+      count === 1
+        ? 'Reported. A moderator sees this case in the pile.'
+        : `${count} players reported today's case.`,
+  });
 });
 
 api.post('/submit', async (c) => {

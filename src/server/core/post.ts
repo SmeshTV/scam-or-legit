@@ -6,7 +6,7 @@ export const createDailyPost = async (titleDay?: string) => {
   const day = titleDay ?? todayKey();
   const gameCase = await pickCase(day);
   const post = await reddit.submitCustomPost({
-    title: `Scam or Legit #${day} · difficulty ${gameCase.difficulty} of 3`,
+    title: `Scam or Legit · today's case · difficulty ${gameCase.difficulty} of 3 · fictional example`,
     textFallback: {
       text: `One message a day, decided by the crowd. Today is ${day}. Open the post to play.`,
     },

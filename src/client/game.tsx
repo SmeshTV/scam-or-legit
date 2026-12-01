@@ -67,9 +67,10 @@ export const RevealPanel = (props: {
   myVote: Choice | null;
   posted: boolean;
   onComment: () => Promise<void>;
+  onCopy: () => Promise<void>;
   onShare: () => void;
 }) => {
-  const { result, reveal, myVote, posted, onComment, onShare } = props;
+  const { result, reveal, myVote, posted, onComment, onCopy, onShare } = props;
   const fresh = result && !result.alreadyVoted ? result : null;
   const correct = fresh ? fresh.correct : null;
 
@@ -121,6 +122,12 @@ export const RevealPanel = (props: {
           {posted ? 'Score posted' : 'Comment my score'}
         </button>
         <button
+          className="rounded-full border border-gray-300 px-3 py-1 font-medium dark:border-gray-600"
+          onClick={() => void onCopy()}
+        >
+          Copy result
+        </button>
+        <button
           className="ml-auto rounded-full bg-gray-900 px-3 py-1 font-medium text-white dark:bg-gray-100 dark:text-gray-900"
           onClick={onShare}
         >
@@ -132,12 +139,13 @@ export const RevealPanel = (props: {
 };
 
 export const Game = () => {
-  const { data, loading, error, vote, submit, postScore } = useGame();
+  const { data, loading, error, vote, submit, postScore, report } = useGame();
   const [stored, setStored] = useState<{ day: string; value: OkVote } | null>(
     null
   );
   const [pending, setPending] = useState<Choice | null>(null);
   const [posted, setPosted] = useState(false);
+  const [reported, setReported] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [sender, setSender] = useState('');
   const [body, setBody] = useState('');
@@ -208,6 +216,37 @@ export const Game = () => {
     }
   };
 
+  const onCopy = async () => {
+    if (!profile) {
+      return;
+    }
+    const fresh = result && !result.alreadyVoted ? result : null;
+    try {
+      await navigator.clipboard.writeText(
+        resultCard({
+          day: gameCase.day,
+          correct: fresh ? fresh.correct : true,
+          points: profile.points,
+          streak: profile.streak,
+          beatCrowd: fresh ? fresh.beatCrowd : false,
+        })
+      );
+      showToast('Result copied, paste it anywhere');
+    } catch {
+      showToast('Clipboard is blocked here, use Share instead');
+    }
+  };
+
+  const onReport = async () => {
+    const response = await report();
+    if (response?.ok) {
+      setReported(true);
+      showToast(response.message);
+    } else {
+      showToast(response?.message ?? 'Reporting is unavailable right now');
+    }
+  };
+
   const onComment = async () => {
     const result = await postScore();
     if (result?.ok) {
@@ -254,7 +293,7 @@ export const Game = () => {
           <div>
             <h1 className="text-xl font-bold tracking-tight">Scam or Legit</h1>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {gameCase.day} · difficulty {gameCase.difficulty} of 3 · new case in{' '}
+              case #{data.caseNumber} · difficulty {gameCase.difficulty} of 3 · next in{' '}
               {Math.floor(data.minutesLeft / 60)}h {data.minutesLeft % 60}m
             </p>
           </div>
@@ -299,23 +338,27 @@ export const Game = () => {
           <p className="mt-3 font-mono text-sm leading-relaxed whitespace-pre-wrap">
             {gameCase.body}
           </p>
+          <p className="mt-3 text-[11px] text-gray-500 dark:text-gray-400">
+            Fictional example, no real company or person. Links are shown as text
+            on purpose, never tap a link from a message like this.
+          </p>
         </section>
 
         {!answered && !reveal ? (
           <section className="flex gap-3">
             <button
-              className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:opacity-60"
+              className="flex-1 rounded-xl bg-rose-600 px-4 py-4 text-base font-bold text-white transition hover:bg-rose-700 disabled:opacity-60"
               disabled={pending !== null}
               onClick={() => void onVote('scam')}
             >
-              {pending === 'scam' ? 'Checking…' : 'It’s a scam'}
+              {pending === 'scam' ? 'Checking…' : '🚩 SCAM'}
             </button>
             <button
-              className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              className="flex-1 rounded-xl bg-emerald-600 px-4 py-4 text-base font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
               disabled={pending !== null}
               onClick={() => void onVote('legit')}
             >
-              {pending === 'legit' ? 'Checking…' : 'Looks legit'}
+              {pending === 'legit' ? 'Checking…' : '✅ LEGIT'}
             </button>
           </section>
         ) : null}
@@ -327,6 +370,7 @@ export const Game = () => {
             myVote={data.myVote}
             posted={posted}
             onComment={onComment}
+            onCopy={onCopy}
             onShare={onShare}
           />
         ) : null}
@@ -336,6 +380,24 @@ export const Game = () => {
             The crowd today · {crowd.players} answers
           </p>
           <Bar scam={crowd.scam} legit={crowd.legit} />
+          <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
+            {data.yesterday.players > 0
+              ? `Yesterday ${Math.round((data.yesterday.scam / Math.max(1, data.yesterday.scam + data.yesterday.legit)) * 100)}% of players called it a scam.`
+              : 'No history yet, today is the first crowd.'}
+          </p>
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              className="rounded-full border border-gray-300 px-3 py-1 text-xs dark:border-gray-600"
+              onClick={() => void onReport()}
+            >
+              {data.reported || reported ? 'Reported' : 'Report this case'}
+            </button>
+            {!data.boarded ? (
+              <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                scores count, leaderboard needs a Reddit session
+              </span>
+            ) : null}
+          </div>
         </section>
 
         {data.top.length ? (
@@ -357,6 +419,9 @@ export const Game = () => {
                     {index + 1}. u/{row.username}
                   </span>
                   <span className="font-mono">{row.points}</span>
+                  {row.username === data.username && !data.boarded ? (
+                    <span className="text-[10px] text-gray-500">not on board</span>
+                  ) : null}
                 </li>
               ))}
             </ol>
