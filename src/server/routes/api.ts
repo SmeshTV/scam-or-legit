@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
 import { context } from '@devvit/web/server';
 import {
-  caseOfTheDay,
   minutesUntilNextDay,
   scoreVote,
   scamShare,
   todayKey,
 } from '../../shared/game';
+import { pickCase, rotationSize } from '../pick';
 import type {
   InitResponse,
   SubmitResponse,
@@ -40,8 +40,7 @@ const fallbackIdentity = (raw: unknown): string | null => {
   return /^[A-Za-z0-9_-]{1,40}$/.test(trimmed) ? `u:${trimmed}` : null;
 };
 
-const publicCase = (day: string) => {
-  const gameCase = caseOfTheDay(day);
+const publicCase = (gameCase: Awaited<ReturnType<typeof pickCase>>, day: string) => {
   return {
     id: gameCase.id,
     day,
@@ -53,8 +52,7 @@ const publicCase = (day: string) => {
   };
 };
 
-const revealOf = (day: string) => {
-  const gameCase = caseOfTheDay(day);
+const revealOf = (gameCase: Awaited<ReturnType<typeof pickCase>>) => {
   return {
     verdict: gameCase.verdict,
     signals: gameCase.signals,
@@ -65,6 +63,7 @@ const revealOf = (day: string) => {
 api.get('/init', async (c) => {
   const day = todayKey();
   const week = isoWeek(day);
+  const gameCase = await pickCase(day);
   const userId = context.userId ?? null;
   const username = context.username ?? null;
   const player = userId ?? username ?? fallbackIdentity(c.req.query('clientId'));
@@ -77,7 +76,11 @@ api.get('/init', async (c) => {
   );
 
   try {
-    const [crowd, queue] = await Promise.all([readCrowd(day), queueLength()]);
+    const [crowd, queue, rotation] = await Promise.all([
+      readCrowd(day),
+      queueLength(),
+      rotationSize(),
+    ]);
 
     if (!player) {
       const body: InitResponse = {
@@ -85,7 +88,7 @@ api.get('/init', async (c) => {
         ok: true,
         signedIn: false,
         username: null,
-        caseOfTheDay: publicCase(day),
+        caseOfTheDay: publicCase(gameCase, day),
         myVote: null,
         crowd,
         profile: emptyProfile(),
@@ -94,6 +97,7 @@ api.get('/init', async (c) => {
         week,
         minutesLeft: minutesUntilNextDay(),
         queue,
+        rotation,
       };
       return c.json<InitResponse>(body);
     }
@@ -109,7 +113,7 @@ api.get('/init', async (c) => {
       ok: true,
       signedIn: true,
       username: username ?? userId,
-      caseOfTheDay: publicCase(day),
+      caseOfTheDay: publicCase(gameCase, day),
       myVote,
       crowd,
       profile,
@@ -118,10 +122,15 @@ api.get('/init', async (c) => {
       week,
       minutesLeft: minutesUntilNextDay(),
       queue,
+      rotation,
     };
+    console.log(
+      `init ok player=${String(player)} top=${body.top.length} crowd=${body.crowd.players} rotation=${body.rotation}`
+    );
     return c.json<InitResponse>(body);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'unknown error';
+    console.log(`init FAILED: ${message}`);
     return c.json<InitResponse>(
       {
         type: 'init',
@@ -129,7 +138,7 @@ api.get('/init', async (c) => {
         message,
         signedIn: false,
         username: null,
-        caseOfTheDay: publicCase(day),
+        caseOfTheDay: publicCase(gameCase, day),
         myVote: null,
         crowd: { scam: 0, legit: 0, players: 0 },
         profile: emptyProfile(),
@@ -138,6 +147,7 @@ api.get('/init', async (c) => {
         week,
         minutesLeft: minutesUntilNextDay(),
         queue: 0,
+        rotation: 0,
       },
       400
     );
@@ -185,7 +195,7 @@ api.post('/vote', async (c) => {
   );
   const day = todayKey();
   const week = isoWeek(day);
-  const gameCase = caseOfTheDay(day);
+  const gameCase = await pickCase(day);
   const crowdBefore = await readCrowd(day);
 
   try {
@@ -203,7 +213,7 @@ api.post('/vote', async (c) => {
         alreadyVoted: true,
         crowd,
         myVote: already,
-        reveal: revealOf(day),
+        reveal: revealOf(gameCase),
         profile,
         rank: await rankOf(week, username, profile.points),
       });
@@ -265,7 +275,7 @@ api.post('/vote', async (c) => {
       beatCrowd: correct && !crowdAgreed,
       profile,
       rank: await rankOf(week, username, profile.points, top),
-      reveal: revealOf(day),
+      reveal: revealOf(gameCase),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'unknown error';

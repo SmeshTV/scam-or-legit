@@ -1,6 +1,7 @@
 import { redis } from '@devvit/web/server';
+import { analyze, tipsFor } from '../shared/engine';
 
-const g = redis.global;
+const g = redis;
 
 export const dayVotesKey = (day: string, choice: 'scam' | 'legit'): string =>
   `sol:day:${day}:${choice}`;
@@ -154,10 +155,98 @@ export const readQueue = async (): Promise<QueuedCase[]> => {
   }
 };
 
+export const POOL_KEY = 'sol:pool';
+
 export const pushQueue = async (entry: QueuedCase): Promise<number> => {
   const list = await readQueue();
   const next = [entry, ...list].slice(0, 40);
   await g.set(QUEUE_KEY, JSON.stringify(next));
   await g.expire(QUEUE_KEY, 60 * 60 * 24 * 120);
   return next.length;
+};
+
+const buildDynamicCase = async (
+  entry: QueuedCase,
+  moderator: string
+): Promise<DynamicCase> => {
+  const analysis = analyze(entry.body);
+  const clarity = Math.abs(analysis.score);
+  const difficulty: 1 | 2 | 3 = clarity >= 70 ? 1 : clarity >= 35 ? 2 : 3;
+  return {
+    id: entry.id,
+    channel: 'Chat',
+    sender: entry.sender,
+    body: entry.body,
+    verdict: entry.verdict,
+    difficulty,
+    signals: analysis.signals,
+    tip: tipsFor(entry.verdict),
+    addedBy: moderator,
+    addedDay: entry.day,
+  };
+};
+
+export type DynamicCase = {
+  id: string;
+  channel: 'Chat';
+  sender: string;
+  subject?: string;
+  body: string;
+  verdict: 'scam' | 'legit';
+  difficulty: 1 | 2 | 3;
+  signals: { label: string; weight: number }[];
+  tip: string;
+  addedBy: string;
+  addedDay: string;
+};
+
+export const readPool = async (): Promise<DynamicCase[]> => {
+  const raw = await g.get(POOL_KEY);
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as DynamicCase[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+export const writePool = async (list: DynamicCase[]): Promise<void> => {
+  await g.set(POOL_KEY, JSON.stringify(list.slice(-60)));
+  await g.expire(POOL_KEY, 60 * 60 * 24 * 365);
+};
+
+/** Moves one queued submission into the daily rotation. */
+export const promoteQueueEntry = async (
+  id: string,
+  moderator: string
+): Promise<{ ok: boolean; message: string; pool: number }> => {
+  const queue = await readQueue();
+  const entry = queue.find((item) => item.id === id) ?? queue[0];
+  if (!entry) {
+    return { ok: false, message: 'Nothing is waiting in the pile', pool: 0 };
+  }
+
+  const rest = queue.filter((item) => item.id !== entry.id);
+  await g.set(QUEUE_KEY, JSON.stringify(rest));
+
+  const pool = await readPool();
+  pool.push(await buildDynamicCase(entry, moderator));
+  await writePool(pool);
+  return { ok: true, message: `Case ${entry.id} is now in rotation`, pool: pool.length };
+};
+
+export const rejectQueueEntry = async (
+  id: string
+): Promise<{ ok: boolean; message: string; queue: number }> => {
+  const queue = await readQueue();
+  const target = queue.find((item) => item.id === id) ?? queue[0];
+  if (!target) {
+    return { ok: false, message: 'The pile is already empty', queue: 0 };
+  }
+  const rest = queue.filter((item) => item.id !== target.id);
+  await g.set(QUEUE_KEY, JSON.stringify(rest));
+  return { ok: true, message: `Removed ${target.id} from the pile`, queue: rest.length };
 };

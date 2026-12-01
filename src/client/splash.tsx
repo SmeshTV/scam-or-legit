@@ -46,8 +46,16 @@ export const Splash = () => {
         </button>
       </div>
 
+      <ul className="flex flex-col gap-1 text-xs text-gray-600 dark:text-gray-300">
+        <li>1. A message arrives. Someone wants something.</li>
+        <li>2. You call it scam or legit, in one tap.</li>
+        <li>3. You see the signs that gave it away, and how the crowd voted.</li>
+        <li>Faster answers and going against the crowd pay more points.</li>
+      </ul>
+
       <p className="text-[10px] text-gray-400 dark:text-gray-500">
-        Hey {context.username ?? 'you'} · 36 hand-written cases, all fictional
+        Hey {context.username ?? 'you'} · {data?.rotation ?? 36} cases in rotation,
+        all fictional · {data?.queue ?? 0} waiting for review
       </p>
     </div>
   );

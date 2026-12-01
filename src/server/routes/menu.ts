@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
 import { createDailyPost } from '../core/post';
-import { queueLength } from '../store';
+import { promoteQueueEntry, queueLength, rejectQueueEntry } from '../store';
 
 export const menu = new Hono();
 
@@ -64,4 +64,24 @@ menu.post('/submit-form', async (c) => {
       },
     },
   });
+});
+
+menu.post('/approve-case', async (c) => {
+  try {
+    const result = await promoteQueueEntry('', context.username ?? 'mod');
+    return c.json<UiResponse>({ showToast: result.message }, result.ok ? 200 : 400);
+  } catch (error) {
+    console.error(`Approve failed: ${error}`);
+    return c.json<UiResponse>({ showToast: 'Could not promote that case' }, 500);
+  }
+});
+
+menu.post('/reject-case', async (c) => {
+  try {
+    const result = await rejectQueueEntry('');
+    return c.json<UiResponse>({ showToast: result.message }, result.ok ? 200 : 400);
+  } catch (error) {
+    console.error(`Reject failed: ${error}`);
+    return c.json<UiResponse>({ showToast: 'Could not remove that case' }, 500);
+  }
 });

@@ -249,6 +249,21 @@ export const Game = () => {
           ) : null}
         </header>
 
+        <section className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+          <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
+            1. read the message
+          </span>
+          <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
+            2. call it
+          </span>
+          <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
+            3. see the signs and the crowd
+          </span>
+          <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
+            one case a day, faster and against the crowd pays more
+          </span>
+        </section>
+
         <section className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             {channelLabel[gameCase.channel] ?? gameCase.channel}
@@ -336,7 +351,7 @@ export const Game = () => {
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-gray-600 dark:text-gray-300">
                 Got a message that fooled you? Send it, good ones become a case.{' '}
-                {data.queue} waiting.
+                {data.queue} waiting, {data.rotation} cases in rotation.
               </p>
               <button
                 className="shrink-0 rounded-full border border-gray-300 px-3 py-1 text-sm font-medium dark:border-gray-600"

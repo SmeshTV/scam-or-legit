@@ -48,6 +48,7 @@ export type InitResponse = {
   week: string;
   minutesLeft: number;
   queue: number;
+  rotation: number;
 };
 
 export type Reveal = {

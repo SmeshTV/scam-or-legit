@@ -43,11 +43,18 @@
         "endpoint": "/internal/menu/submit-form"
       },
       {
-        "label": "Review pile",
-        "description": "How many community cases are waiting",
+        "label": "Promote oldest case",
+        "description": "Moves the oldest community case into the daily rotation",
         "location": "subreddit",
         "forUserType": "moderator",
-        "endpoint": "/internal/menu/queue-count"
+        "endpoint": "/internal/menu/approve-case"
+      },
+      {
+        "label": "Reject oldest case",
+        "description": "Drops the oldest community case from the pile",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/reject-case"
       }
     ]
   },
